@@ -42,17 +42,26 @@ function obtenerPool() {
 }
 
 const pool = {
-    query: function () {
+    query: function (consulta, parametros, callback) {
         const activo = obtenerPool();
-        return activo.query.apply(activo, arguments);
+        if (callback) {
+            return activo.query(consulta, parametros, callback);
+        }
+        if (parametros !== undefined) {
+            return activo.query(consulta, parametros);
+        }
+        return activo.query(consulta);
     },
-    connect: function () {
+    connect: function (callback) {
         const activo = obtenerPool();
-        return activo.connect.apply(activo, arguments);
+        if (callback) {
+            return activo.connect(callback);
+        }
+        return activo.connect();
     },
-    on: function () {
+    on: function (evento, manejador) {
         const activo = obtenerPool();
-        return activo.on.apply(activo, arguments);
+        return activo.on(evento, manejador);
     }
 };
 

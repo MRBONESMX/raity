@@ -30,7 +30,6 @@ textarea:focus-visible,
 [tabindex]:focus-visible {
     outline: 3px solid #004D61;
     outline-offset: 2px;
-    box-shadow: 0 0 0 3px rgba(5, 122, 145, 0.3);
 }
 
 .fondo-manchas {
@@ -99,7 +98,7 @@ textarea:focus-visible,
     top: 0;
     left: 0;
     width: 100%;
-    z-index: 2000;
+    z-index: 1100;
 }
 
 .barra-sin-conexion.visible {
@@ -215,7 +214,7 @@ textarea:focus-visible,
     margin-bottom: 14px;
 }
 
-.enlace-regresar svg {
+.enlace-regresar img {
     margin-right: 8px;
     flex-shrink: 0;
 }
@@ -388,9 +387,9 @@ textarea:focus-visible,
     text-align: left;
 }
 
-.aviso-error svg,
-.aviso-exito svg,
-.aviso-advertencia svg {
+.aviso-error img,
+.aviso-exito img,
+.aviso-advertencia img {
     flex-shrink: 0;
 }
 
@@ -415,7 +414,7 @@ textarea:focus-visible,
     margin-bottom: 10px;
 }
 
-.boton svg {
+.boton img {
     margin-right: 8px;
     flex-shrink: 0;
 }
@@ -569,7 +568,7 @@ textarea:focus-visible,
     margin-left: 6px;
 }
 
-.calificacion-linea svg {
+.calificacion-linea img {
     margin-right: 3px;
 }
 
@@ -593,7 +592,7 @@ textarea:focus-visible,
     border: 1px solid #A754F5;
 }
 
-.insignia-violeta svg {
+.insignia-violeta img {
     margin-right: 4px;
 }
 
@@ -623,7 +622,7 @@ textarea:focus-visible,
     margin-bottom: 6px;
 }
 
-.detalle-linea svg {
+.detalle-linea img {
     margin-right: 8px;
     flex-shrink: 0;
 }
@@ -661,11 +660,279 @@ textarea:focus-visible,
 
 .mapa-grabacion {
     width: 100%;
-    height: 280px;
+    height: 360px;
     border-radius: 14px;
     border: 2px solid #057A91;
     margin-bottom: 14px;
     z-index: 1;
+}
+
+.leaflet-container .leaflet-tile {
+    outline: 1px solid transparent;
+}
+
+.encabezado-ruta {
+    margin-bottom: 14px;
+}
+
+.subtitulo-ayuda-pagina {
+    font-size: 14px;
+    color: #4A4A4A;
+    margin-top: 2px;
+}
+
+.lista-pasos-ruta {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.item-paso-ruta {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    color: #222222;
+    background-color: #F4FBFE;
+    border: 1px solid #CBEAF2;
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.numero-paso-ruta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: #057A91;
+    color: #FFFFFF;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.tarjeta-mapa-editor {
+    padding: 16px;
+}
+
+.grupo-nombre-ruta {
+    margin-bottom: 12px;
+}
+
+.contenedor-mapa-editor {
+    position: relative;
+    border: 2px solid #057A91;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    background-color: #E7F7FB;
+}
+
+.contenedor-mapa-editor .mapa-grabacion {
+    border: none;
+    border-radius: 0;
+    margin-bottom: 0;
+}
+
+.barra-mapa-superior {
+    position: absolute;
+    top: 10px;
+    left: 52px;
+    right: 10px;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    pointer-events: none;
+}
+
+.selector-punto-mapa {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background-color: #FFFFFF;
+    border: 2px solid #057A91;
+    border-radius: 24px;
+    padding: 3px;
+    pointer-events: auto;
+}
+
+.chip-mapa-modo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    background-color: transparent;
+    color: #004D61;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.chip-mapa-modo:hover {
+    background-color: #E7F7FB;
+}
+
+.chip-mapa-modo.marcado {
+    border-color: #16A672;
+}
+
+.chip-mapa-modo.activo {
+    background-color: #057A91;
+    color: #FFFFFF;
+    border-color: #057A91;
+}
+
+.chip-mapa-modo.activo .punto-salida,
+.chip-mapa-modo.activo .punto-destino {
+    border: 2px solid #FFFFFF;
+}
+
+.herramientas-mapa-iconos {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+}
+
+.boton-icono-mapa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 2px solid #057A91;
+    background-color: #FFFFFF;
+    color: #00667A;
+    cursor: pointer;
+}
+
+.boton-icono-mapa:hover:not(:disabled) {
+    background-color: #E7F7FB;
+}
+
+.boton-icono-mapa-peligro {
+    border-color: #B91C1C;
+    color: #A91518;
+}
+
+.boton-icono-mapa-peligro:hover:not(:disabled) {
+    background-color: #FDECEC;
+}
+
+.boton-icono-mapa:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    border-color: #999999;
+    color: #666666;
+}
+
+.barra-mapa-inferior {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 26px;
+    z-index: 500;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.chip-mapa-rapido {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 22px;
+    border: 2px solid #057A91;
+    background-color: #FFFFFF;
+    color: #00586B;
+    font-size: 13px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.chip-mapa-rapido:hover {
+    background-color: #E7F7FB;
+}
+
+.chip-mapa-rapido-destino {
+    border-color: #0F7652;
+    color: #0B5D3E;
+}
+
+.chip-mapa-rapido-destino:hover {
+    background-color: #D9F7EA;
+}
+
+.barra-estado-ruta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: #F4FBFE;
+    border: 1px solid #B8E2EC;
+    color: #004D61;
+    font-size: 13px;
+    margin-bottom: 14px;
+}
+
+.indicador-estado-ruta {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #057A91;
+    flex-shrink: 0;
+}
+
+.barra-estado-ruta.estado-listo {
+    background-color: #E6FAF1;
+    border-color: #16A672;
+    color: #0B5D3E;
+}
+
+.barra-estado-ruta.estado-listo .indicador-estado-ruta {
+    background-color: #0F7652;
+}
+
+.barra-estado-ruta.estado-cargando {
+    background-color: #FFFBEB;
+    border-color: #D97706;
+    color: #78350F;
+}
+
+.barra-estado-ruta.estado-cargando .indicador-estado-ruta {
+    background-color: #D97706;
+}
+
+.pie-acciones-ruta {
+    display: flex;
+    gap: 10px;
+}
+
+.pie-acciones-ruta .boton {
+    margin-bottom: 0;
+}
+
+.fila-botones-exito {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fila-botones-exito .boton {
+    margin-bottom: 0;
 }
 
 .etiqueta-gps {
@@ -787,7 +1054,7 @@ textarea:focus-visible,
     margin-bottom: 12px;
 }
 
-.caja-busqueda svg {
+.caja-busqueda .icono-busqueda {
     position: absolute;
     left: 14px;
     top: 12px;
@@ -881,7 +1148,6 @@ textarea:focus-visible,
 .area-subida:focus-within {
     outline: 3px solid #004D61;
     outline-offset: 2px;
-    box-shadow: 0 0 0 3px rgba(5, 122, 145, 0.3);
 }
 
 .area-subida.campo-error {
@@ -1075,10 +1341,19 @@ textarea:focus-visible,
     border-radius: 12px;
 }
 
+.enlace-nav .icono-nav {
+    opacity: 0.7;
+    margin-bottom: 2px;
+}
+
 .enlace-nav.activo {
     background-color: #E7F7FB;
     color: #00667A;
     border: 2px solid #057A91;
+}
+
+.enlace-nav.activo .icono-nav {
+    opacity: 1;
 }
 
 .boton-publicar-central {
@@ -1121,7 +1396,7 @@ textarea:focus-visible,
     width: 100%;
     height: 100%;
     background-color: rgba(0, 0, 0, 0.55);
-    z-index: 3000;
+    z-index: 1200;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -1253,6 +1528,22 @@ textarea:focus-visible,
         float: none;
         width: 100%;
         clear: both;
+    }
+
+    .contenedor-mapa-editor .mapa-grabacion {
+        height: 410px;
+    }
+
+    .tarjeta-mapa-editor {
+        padding: 20px;
+    }
+
+    .fila-botones-exito {
+        flex-direction: row;
+    }
+
+    .fila-botones-exito .boton {
+        flex: 1;
     }
 }
 

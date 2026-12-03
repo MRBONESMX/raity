@@ -9,42 +9,160 @@ document.addEventListener('DOMContentLoaded', async function () {
     const pasoMapa = document.getElementById('paso-mapa-ruta');
     const pasoExito = document.getElementById('paso-exito-ruta');
     const campoNombreRuta = document.getElementById('ruta-nombre');
+    const modoPuntoSalida = document.getElementById('modo-punto-salida');
+    const modoPuntoDestino = document.getElementById('modo-punto-destino');
+    const botonCentrar = document.getElementById('boton-centrar-mapa');
     const botonSalidaCentro = document.getElementById('boton-salida-centro');
     const botonDestinoUabcs = document.getElementById('boton-destino-uabcs');
     const botonLimpiar = document.getElementById('boton-limpiar-puntos');
     const botonGuardar = document.getElementById('boton-guardar-ruta');
+    const cajaEstadoRuta = document.getElementById('caja-estado-ruta');
     const textoEstadoPuntos = document.getElementById('texto-estado-puntos');
 
+    const CENTRO_LA_PAZ = [24.118, -110.318];
+    const PADDING_MAPA = { padding: [55, 55] };
+
+    let mapa = null;
+    let modoActivo = 'origen';
     let puntoOrigen = null;
     let puntoDestino = null;
     let marcadorOrigen = null;
     let marcadorDestino = null;
     let lineaRuta = null;
 
-    const mapa = L.map('mapa-grabar-ruta').setView([24.115, -110.32], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: 'OpenStreetMap'
-    }).addTo(mapa);
+    function asegurarMapaInicializado() {
+        if (mapa) {
+            mapa.invalidateSize();
+            return mapa;
+        }
 
-    setTimeout(function () {
-        mapa.invalidateSize();
-    }, 100);
+        mapa = L.map('mapa-grabar-ruta').setView(CENTRO_LA_PAZ, 13);
 
-    if (botonComenzarRuta && pasoInstrucciones) {
-        botonComenzarRuta.addEventListener('click', function () {
-            pasoInstrucciones.classList.add('formulario-oculto');
-            pasoMapa.classList.remove('formulario-oculto');
-            setTimeout(function () {
-                mapa.invalidateSize();
-                mapa.setView([24.115, -110.32], 13);
-                campoNombreRuta.focus();
-            }, 100);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: 'OpenStreetMap'
+        }).addTo(mapa);
+
+        mapa.on('click', function (evento) {
+            ocultarMensaje('aviso-registro-ruta');
+            const coordenadas = evento.latlng;
+            if (modoActivo === 'origen') {
+                colocarOrigen(coordenadas);
+                if (!puntoDestino) {
+                    seleccionarModo('destino');
+                }
+            } else {
+                colocarDestino(coordenadas);
+                if (!puntoOrigen) {
+                    seleccionarModo('origen');
+                }
+            }
         });
+
+        setTimeout(function () {
+            if (mapa) {
+                mapa.invalidateSize();
+            }
+        }, 120);
+
+        return mapa;
+    }
+
+    function actualizarControlesMapa() {
+        if (modoActivo === 'origen') {
+            modoPuntoSalida.classList.add('activo');
+            modoPuntoSalida.setAttribute('aria-pressed', 'true');
+            modoPuntoDestino.classList.remove('activo');
+            modoPuntoDestino.setAttribute('aria-pressed', 'false');
+        } else {
+            modoPuntoSalida.classList.remove('activo');
+            modoPuntoSalida.setAttribute('aria-pressed', 'false');
+            modoPuntoDestino.classList.add('activo');
+            modoPuntoDestino.setAttribute('aria-pressed', 'true');
+        }
+
+        if (puntoOrigen) {
+            modoPuntoSalida.classList.add('marcado');
+        } else {
+            modoPuntoSalida.classList.remove('marcado');
+        }
+
+        if (puntoDestino) {
+            modoPuntoDestino.classList.add('marcado');
+        } else {
+            modoPuntoDestino.classList.remove('marcado');
+        }
+
+        botonLimpiar.disabled = !puntoOrigen && !puntoDestino;
+    }
+
+    function seleccionarModo(nuevoModo) {
+        modoActivo = nuevoModo === 'destino' ? 'destino' : 'origen';
+        actualizarControlesMapa();
+        if (!puntoOrigen || !puntoDestino) {
+            actualizarMensajeGuia();
+        }
+    }
+
+    function establecerEstadoBarra(texto, claseEstado) {
+        textoEstadoPuntos.textContent = texto;
+        cajaEstadoRuta.classList.remove('estado-listo', 'estado-cargando');
+        if (claseEstado) {
+            cajaEstadoRuta.classList.add(claseEstado);
+        }
+    }
+
+    function actualizarMensajeGuia() {
+        if (puntoOrigen && puntoDestino) {
+            return;
+        }
+        if (modoActivo === 'origen') {
+            if (puntoDestino) {
+                establecerEstadoBarra('Destino listo. Toca el mapa o usa "Salida: Centro La Paz" para marcar la salida.');
+            } else {
+                establecerEstadoBarra('Toca el mapa para marcar tu punto de salida.');
+            }
+        } else {
+            if (puntoOrigen) {
+                establecerEstadoBarra('Salida marcada. Toca el mapa o usa "Destino: UABCS" para marcar el destino.');
+            } else {
+                establecerEstadoBarra('Toca el mapa para marcar tu destino.');
+            }
+        }
+    }
+
+    function ajustarVistaMapa() {
+        const instancia = asegurarMapaInicializado();
+        instancia.invalidateSize();
+
+        if (lineaRuta) {
+            instancia.fitBounds(lineaRuta.getBounds(), PADDING_MAPA);
+            return;
+        }
+        if (puntoOrigen && puntoDestino) {
+            const limites = L.latLngBounds(
+                [puntoOrigen.lat, puntoOrigen.lng],
+                [puntoDestino.lat, puntoDestino.lng]
+            );
+            instancia.fitBounds(limites, PADDING_MAPA);
+            return;
+        }
+        if (puntoOrigen) {
+            instancia.setView([puntoOrigen.lat, puntoOrigen.lng], 15);
+            return;
+        }
+        if (puntoDestino) {
+            instancia.setView([puntoDestino.lat, puntoDestino.lng], 15);
+            return;
+        }
+        instancia.setView(CENTRO_LA_PAZ, 13);
     }
 
     function actualizarLineaYEstado() {
+        const instancia = asegurarMapaInicializado();
+        actualizarControlesMapa();
+
         if (lineaRuta) {
-            mapa.removeLayer(lineaRuta);
+            instancia.removeLayer(lineaRuta);
             lineaRuta = null;
         }
 
@@ -58,10 +176,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                 destinoActual.lng
             );
 
-            lineaRuta = L.polyline(puntosIniciales, { color: '#057A91', weight: 4 }).addTo(mapa);
+            lineaRuta = L.polyline(puntosIniciales, { color: '#057A91', weight: 4 }).addTo(instancia);
             const lineaActual = lineaRuta;
-            mapa.fitBounds(lineaActual.getBounds(), { padding: [30, 30] });
-            textoEstadoPuntos.textContent = 'Trazando el recorrido por las calles de La Paz...';
+            ajustarVistaMapa();
+            establecerEstadoBarra('Trazando el recorrido por las calles de La Paz...', 'estado-cargando');
 
             obtenerGeometriaCalle(
                 origenActual.lat,
@@ -71,91 +189,117 @@ document.addEventListener('DOMContentLoaded', async function () {
             ).then(function (puntosCalle) {
                 if (lineaRuta === lineaActual && puntosCalle && puntosCalle.length >= 2) {
                     lineaActual.setLatLngs(puntosCalle);
-                    mapa.fitBounds(lineaActual.getBounds(), { padding: [30, 30] });
+                    ajustarVistaMapa();
                 }
                 if (puntoOrigen && puntoDestino) {
-                    textoEstadoPuntos.textContent = 'Camino por calles trazado correctamente. Presiona Guardar ruta para finalizar.';
+                    establecerEstadoBarra(
+                        'Ruta trazada correctamente. Puedes ajustar Salida o Destino en el mapa, o presionar Guardar ruta.',
+                        'estado-listo'
+                    );
                 }
             });
-        } else if (puntoOrigen) {
-            textoEstadoPuntos.textContent = 'Salida marcada. Ahora toca en el mapa o usa el botón para marcar el destino.';
-        } else if (puntoDestino) {
-            textoEstadoPuntos.textContent = 'Destino marcado. Ahora toca en el mapa o usa el botón para marcar la salida.';
         } else {
-            textoEstadoPuntos.textContent = 'Toca en el mapa para marcar el punto de salida.';
+            actualizarMensajeGuia();
         }
     }
 
     function colocarOrigen(coordenadas) {
+        const instancia = asegurarMapaInicializado();
         if (marcadorOrigen) {
-            mapa.removeLayer(marcadorOrigen);
+            instancia.removeLayer(marcadorOrigen);
         }
-        puntoOrigen = coordenadas;
-        marcadorOrigen = L.circleMarker([coordenadas.lat, coordenadas.lng], {
+        puntoOrigen = { lat: Number(coordenadas.lat), lng: Number(coordenadas.lng) };
+        marcadorOrigen = L.circleMarker([puntoOrigen.lat, puntoOrigen.lng], {
             radius: 8,
             color: '#FFFFFF',
-            weight: 2,
+            weight: 2.5,
             fillColor: '#057A91',
             fillOpacity: 1
-        }).addTo(mapa);
-        marcadorOrigen.bindTooltip('Salida', { permanent: true, direction: 'top' });
+        }).addTo(instancia);
+        marcadorOrigen.bindTooltip('Salida', { permanent: true, direction: 'top', offset: [0, -6] });
         actualizarLineaYEstado();
     }
 
     function colocarDestino(coordenadas) {
+        const instancia = asegurarMapaInicializado();
         if (marcadorDestino) {
-            mapa.removeLayer(marcadorDestino);
+            instancia.removeLayer(marcadorDestino);
         }
-        puntoDestino = coordenadas;
-        marcadorDestino = L.circleMarker([coordenadas.lat, coordenadas.lng], {
-            radius: 6,
+        puntoDestino = { lat: Number(coordenadas.lat), lng: Number(coordenadas.lng) };
+        marcadorDestino = L.circleMarker([puntoDestino.lat, puntoDestino.lng], {
+            radius: 7,
             color: '#FFFFFF',
-            weight: 2,
+            weight: 2.5,
             fillColor: '#0F7652',
             fillOpacity: 1
-        }).addTo(mapa);
-        marcadorDestino.bindTooltip('Destino', { permanent: true, direction: 'top' });
+        }).addTo(instancia);
+        marcadorDestino.bindTooltip('Destino', { permanent: true, direction: 'top', offset: [0, -6] });
         actualizarLineaYEstado();
     }
 
     function limpiarMapa() {
+        const instancia = asegurarMapaInicializado();
         if (marcadorOrigen) {
-            mapa.removeLayer(marcadorOrigen);
+            instancia.removeLayer(marcadorOrigen);
         }
         if (marcadorDestino) {
-            mapa.removeLayer(marcadorDestino);
+            instancia.removeLayer(marcadorDestino);
         }
         if (lineaRuta) {
-            mapa.removeLayer(lineaRuta);
+            instancia.removeLayer(lineaRuta);
         }
         puntoOrigen = null;
         puntoDestino = null;
         marcadorOrigen = null;
         marcadorDestino = null;
         lineaRuta = null;
+        modoActivo = 'origen';
         actualizarLineaYEstado();
+        instancia.setView(CENTRO_LA_PAZ, 13);
     }
 
-    mapa.on('click', function (evento) {
-        ocultarMensaje('aviso-registro-ruta');
-        const coordenadas = evento.latlng;
-        if (!puntoOrigen) {
-            colocarOrigen(coordenadas);
-            return;
-        }
-        if (!puntoDestino) {
-            colocarDestino(coordenadas);
-        }
+    if (botonComenzarRuta && pasoInstrucciones) {
+        botonComenzarRuta.addEventListener('click', function () {
+            pasoInstrucciones.classList.add('formulario-oculto');
+            pasoMapa.classList.remove('formulario-oculto');
+            setTimeout(function () {
+                const instancia = asegurarMapaInicializado();
+                instancia.invalidateSize();
+                instancia.setView(CENTRO_LA_PAZ, 13);
+                actualizarControlesMapa();
+                campoNombreRuta.focus();
+            }, 60);
+        });
+    }
+
+    modoPuntoSalida.addEventListener('click', function () {
+        seleccionarModo('origen');
+    });
+
+    modoPuntoDestino.addEventListener('click', function () {
+        seleccionarModo('destino');
+    });
+
+    botonCentrar.addEventListener('click', function () {
+        ajustarVistaMapa();
     });
 
     botonSalidaCentro.addEventListener('click', function () {
         ocultarMensaje('aviso-registro-ruta');
         colocarOrigen({ lat: 24.1422, lng: -110.3128 });
+        if (!puntoDestino) {
+            seleccionarModo('destino');
+            ajustarVistaMapa();
+        }
     });
 
     botonDestinoUabcs.addEventListener('click', function () {
         ocultarMensaje('aviso-registro-ruta');
         colocarDestino({ lat: 24.1027, lng: -110.3160 });
+        if (!puntoOrigen) {
+            seleccionarModo('origen');
+            ajustarVistaMapa();
+        }
     });
 
     botonLimpiar.addEventListener('click', function () {

@@ -129,8 +129,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                     filtroActivo = 'todos';
                     for (let j = 0; j < botonesFiltro.length; j++) {
                         const esTodos = botonesFiltro[j].getAttribute('data-filtro') === 'todos';
-                        botonesFiltro[j].classList.toggle('activo', esTodos);
-                        botonesFiltro[j].setAttribute('aria-pressed', esTodos ? 'true' : 'false');
+                        if (esTodos) {
+                            botonesFiltro[j].classList.add('activo');
+                            botonesFiltro[j].setAttribute('aria-pressed', 'true');
+                        } else {
+                            botonesFiltro[j].classList.remove('activo');
+                            botonesFiltro[j].setAttribute('aria-pressed', 'false');
+                        }
                     }
                     cargarViajes('');
                 });
@@ -140,7 +145,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             for (let i = 0; i < viajes.length; i++) {
                 const viaje = viajes[i];
                 const esMio = viaje.id_conductor === usuario.id;
-                const yaReservado = Boolean(idsViajesActivos[viaje.id]);
+                const yaReservado = idsViajesActivos[viaje.id] === true;
                 const claseTarjeta = viaje.es_violeta ? 'tarjeta-viaje tarjeta-violeta' : 'tarjeta-viaje';
 
                 let insigniaSuperior = '';
@@ -229,9 +234,13 @@ document.addEventListener('DOMContentLoaded', async function () {
         botonesFiltro[i].addEventListener('click', function () {
             filtroActivo = this.getAttribute('data-filtro');
             for (let j = 0; j < botonesFiltro.length; j++) {
-                const estaActivo = botonesFiltro[j] === this;
-                botonesFiltro[j].classList.toggle('activo', estaActivo);
-                botonesFiltro[j].setAttribute('aria-pressed', estaActivo ? 'true' : 'false');
+                if (botonesFiltro[j] === this) {
+                    botonesFiltro[j].classList.add('activo');
+                    botonesFiltro[j].setAttribute('aria-pressed', 'true');
+                } else {
+                    botonesFiltro[j].classList.remove('activo');
+                    botonesFiltro[j].setAttribute('aria-pressed', 'false');
+                }
             }
             cargarViajes(campoBuscar.value);
         });

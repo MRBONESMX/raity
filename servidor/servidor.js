@@ -16,12 +16,15 @@ const rutasReservaciones = require('./rutas/reservaciones');
 
 const aplicacion = express();
 const puerto = process.env.PORT || process.env.PUERTO || 3000;
-const esEntornoNube = Boolean(
+let esEntornoNube = false;
+if (
     process.env.NETLIFY ||
     process.env.AWS_LAMBDA_FUNCTION_NAME ||
     process.env.LAMBDA_TASK_ROOT ||
     typeof Netlify !== 'undefined'
-);
+) {
+    esEntornoNube = true;
+}
 let baseInicializada = false;
 let promesaInicializacion = null;
 
@@ -110,6 +113,98 @@ aplicacion.use('/api/rutas-guardadas', rutasUsuarios.verificarSesion, rutasRutas
 aplicacion.use('/api/viajes', rutasUsuarios.verificarSesion, rutasViajes);
 aplicacion.use('/api/reservaciones', rutasUsuarios.verificarSesion, rutasReservaciones);
 
+async function ejecutarInicializacion() {
+    try {
+        const consulta = await pool.query("SELECT to_regclass('public.usuarios') AS tabla");
+        if (!consulta.rows[0].tabla) {
+            const rutaTablas = resolverRutaSql('crear-tablas.sql');
+            const rutaDatos = resolverRutaSql('datos-de-prueba.sql');
+            if (rutaTablas && rutaDatos) {
+                await pool.query(fs.readFileSync(rutaTablas, 'utf8'));
+                await pool.query(fs.readFileSync(rutaDatos, 'utf8'));
+                console.log('Tablas y datos de prueba creados automáticamente.');
+            }
+        } else {
+            await pool.query(
+                'CREATE TABLE IF NOT EXISTS archivos_subidos (nombre VARCHAR(255) PRIMARY KEY, tipo VARCHAR(100) NOT NULL, datos BYTEA NOT NULL)'
+            );
+            await pool.query(
+                'CREATE TABLE IF NOT EXISTS sesiones (sid VARCHAR NOT NULL COLLATE "default" PRIMARY KEY, sess JSON NOT NULL, expire TIMESTAMP(6) NOT NULL)'
+            );
+            await pool.query(
+                `CREATE TABLE IF NOT EXISTS bitacora_auditoria (
+                    id SERIAL PRIMARY KEY,
+                    fecha_hora TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    tabla_afectada VARCHAR(60) NOT NULL,
+                    operacion VARCHAR(20) NOT NULL CHECK (operacion IN ('INSERT', 'UPDATE', 'DELETE')),
+                    id_registro INTEGER,
+                    usuario_bd VARCHAR(80) NOT NULL DEFAULT CURRENT_USER,
+                    pid_sesion INTEGER NOT NULL DEFAULT pg_backend_pid(),
+                    detalle_evento TEXT NOT NULL
+                )`
+            );
+            await pool.query(
+                `CREATE TABLE IF NOT EXISTS control_marcas_tiempo (
+                    id SERIAL PRIMARY KEY,
+                    recurso VARCHAR(80) NOT NULL UNIQUE,
+                    valor_actual INTEGER NOT NULL DEFAULT 0,
+                    ultima_marca_lectura BIGINT NOT NULL DEFAULT 0,
+                    ultima_marca_escritura BIGINT NOT NULL DEFAULT 0,
+                    actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )`
+            );
+            await pool.query(
+                'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS latitud_pasajero NUMERIC(9, 6)'
+            );
+            await pool.query(
+                'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS longitud_pasajero NUMERIC(9, 6)'
+            );
+            await pool.query(
+                'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS latitud_recogida NUMERIC(9, 6)'
+            );
+            await pool.query(
+                'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS longitud_recogida NUMERIC(9, 6)'
+            );
+            await pool.query(
+                'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS distancia_ruta_metros INTEGER'
+            );
+            await pool.query(
+                'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS fuera_de_ruta BOOLEAN NOT NULL DEFAULT FALSE'
+            );
+
+            const consultaSemilla = await pool.query(
+                "SELECT id FROM usuarios WHERE correo_institucional = 'alumno_12@alu.uabcs.mx'"
+            );
+            if (consultaSemilla.rows.length === 0) {
+                const rutaDatos = resolverRutaSql('datos-de-prueba.sql');
+                if (rutaDatos) {
+                    await pool.query(
+                        'TRUNCATE TABLE sesiones, reportes, calificaciones, reservaciones, viajes, rutas_guardadas, vehiculos, usuarios RESTART IDENTITY CASCADE'
+                    );
+                    await pool.query(fs.readFileSync(rutaDatos, 'utf8'));
+                    console.log('Datos de prueba de La Paz actualizados automáticamente.');
+                }
+            }
+
+            await pool.query(
+                `UPDATE reservaciones
+                 SET latitud_pasajero = 24.119500,
+                     longitud_pasajero = -110.324500,
+                     latitud_recogida = 24.119500,
+                     longitud_recogida = -110.324500,
+                     distancia_ruta_metros = 18,
+                     fuera_de_ruta = FALSE
+                 WHERE id = 1 AND latitud_recogida IS NULL`
+            );
+        }
+        baseInicializada = true;
+    } catch (error) {
+        console.error('No se pudo inicializar automáticamente la base de datos:', error.message);
+    } finally {
+        promesaInicializacion = null;
+    }
+}
+
 async function inicializarBaseDeDatos() {
     if (baseInicializada) {
         return;
@@ -118,98 +213,7 @@ async function inicializarBaseDeDatos() {
         return promesaInicializacion;
     }
 
-    promesaInicializacion = (async function () {
-        try {
-            const consulta = await pool.query("SELECT to_regclass('public.usuarios') AS tabla");
-            if (!consulta.rows[0].tabla) {
-                const rutaTablas = resolverRutaSql('crear-tablas.sql');
-                const rutaDatos = resolverRutaSql('datos-de-prueba.sql');
-                if (rutaTablas && rutaDatos) {
-                    await pool.query(fs.readFileSync(rutaTablas, 'utf8'));
-                    await pool.query(fs.readFileSync(rutaDatos, 'utf8'));
-                    console.log('Tablas y datos de prueba creados automáticamente.');
-                }
-            } else {
-                await pool.query(
-                    'CREATE TABLE IF NOT EXISTS archivos_subidos (nombre VARCHAR(255) PRIMARY KEY, tipo VARCHAR(100) NOT NULL, datos BYTEA NOT NULL)'
-                );
-                await pool.query(
-                    'CREATE TABLE IF NOT EXISTS sesiones (sid VARCHAR NOT NULL COLLATE "default" PRIMARY KEY, sess JSON NOT NULL, expire TIMESTAMP(6) NOT NULL)'
-                );
-                await pool.query(
-                    `CREATE TABLE IF NOT EXISTS bitacora_auditoria (
-                        id SERIAL PRIMARY KEY,
-                        fecha_hora TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        tabla_afectada VARCHAR(60) NOT NULL,
-                        operacion VARCHAR(20) NOT NULL CHECK (operacion IN ('INSERT', 'UPDATE', 'DELETE')),
-                        id_registro INTEGER,
-                        usuario_bd VARCHAR(80) NOT NULL DEFAULT CURRENT_USER,
-                        pid_sesion INTEGER NOT NULL DEFAULT pg_backend_pid(),
-                        detalle_evento TEXT NOT NULL
-                    )`
-                );
-                await pool.query(
-                    `CREATE TABLE IF NOT EXISTS control_marcas_tiempo (
-                        id SERIAL PRIMARY KEY,
-                        recurso VARCHAR(80) NOT NULL UNIQUE,
-                        valor_actual INTEGER NOT NULL DEFAULT 0,
-                        ultima_marca_lectura BIGINT NOT NULL DEFAULT 0,
-                        ultima_marca_escritura BIGINT NOT NULL DEFAULT 0,
-                        actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-                    )`
-                );
-                await pool.query(
-                    'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS latitud_pasajero NUMERIC(9, 6)'
-                );
-                await pool.query(
-                    'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS longitud_pasajero NUMERIC(9, 6)'
-                );
-                await pool.query(
-                    'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS latitud_recogida NUMERIC(9, 6)'
-                );
-                await pool.query(
-                    'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS longitud_recogida NUMERIC(9, 6)'
-                );
-                await pool.query(
-                    'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS distancia_ruta_metros INTEGER'
-                );
-                await pool.query(
-                    'ALTER TABLE reservaciones ADD COLUMN IF NOT EXISTS fuera_de_ruta BOOLEAN NOT NULL DEFAULT FALSE'
-                );
-
-                const consultaSemilla = await pool.query(
-                    "SELECT id FROM usuarios WHERE correo_institucional = 'alumno_12@alu.uabcs.mx'"
-                );
-                if (consultaSemilla.rows.length === 0) {
-                    const rutaDatos = resolverRutaSql('datos-de-prueba.sql');
-                    if (rutaDatos) {
-                        await pool.query(
-                            'TRUNCATE TABLE sesiones, reportes, calificaciones, reservaciones, viajes, rutas_guardadas, vehiculos, usuarios RESTART IDENTITY CASCADE'
-                        );
-                        await pool.query(fs.readFileSync(rutaDatos, 'utf8'));
-                        console.log('Datos de prueba de La Paz actualizados automáticamente.');
-                    }
-                }
-
-                await pool.query(
-                    `UPDATE reservaciones
-                     SET latitud_pasajero = 24.119500,
-                         longitud_pasajero = -110.324500,
-                         latitud_recogida = 24.119500,
-                         longitud_recogida = -110.324500,
-                         distancia_ruta_metros = 18,
-                         fuera_de_ruta = FALSE
-                     WHERE id = 1 AND latitud_recogida IS NULL`
-                );
-            }
-            baseInicializada = true;
-        } catch (error) {
-            console.error('No se pudo inicializar automáticamente la base de datos:', error.message);
-        } finally {
-            promesaInicializacion = null;
-        }
-    })();
-
+    promesaInicializacion = ejecutarInicializacion();
     return promesaInicializacion;
 }
 

@@ -176,10 +176,12 @@ function calcularRecogidaSobreRuta(latPasajero, lonPasajero, ruta, puntosRutaOpc
 
     const distanciaMetros = Math.round(menorDistancia);
     const fueraDeRuta = distanciaMetros > UMBRAL_FUERA_DE_RUTA_METROS;
+    const latNum = Number(latPasajero);
+    const lonNum = Number(lonPasajero);
 
     return {
-        latitud_pasajero: Number(Number(latPasajero).toFixed(6)),
-        longitud_pasajero: Number(Number(lonPasajero).toFixed(6)),
+        latitud_pasajero: Number(latNum.toFixed(6)),
+        longitud_pasajero: Number(lonNum.toFixed(6)),
         latitud_recogida: Number(mejorPunto[0].toFixed(6)),
         longitud_recogida: Number(mejorPunto[1].toFixed(6)),
         distancia_ruta_metros: distanciaMetros,

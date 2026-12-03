@@ -95,15 +95,15 @@ SELECT * FROM calificaciones WHERE puntuacion > 5 OR puntuacion < 1;
 -- P03: Intento de registrar referencia a elemento inexistente (FOREIGN KEY)
 DO $$
 BEGIN
-    INSERT INTO reservaciones (id_viaje, id_pasajero, estado)
-    VALUES (99999, 9, 'activa');
+    INSERT INTO reportes (id_viaje, id_quien_reporta, motivo)
+    VALUES (99999, 9, 'Referencia a viaje inexistente');
 EXCEPTION
     WHEN foreign_key_violation THEN
         RAISE NOTICE 'P03 RECHAZADO POR FOREIGN KEY (%): %', SQLSTATE, SQLERRM;
 END $$;
 
 -- Comprobación posterior P03:
-SELECT * FROM reservaciones WHERE id_viaje = 99999;
+SELECT * FROM reportes WHERE id_viaje = 99999;
 
 
 -- P04 (y regla d: operación prohibida): Conductor intenta reservar su propio viaje

@@ -26,112 +26,126 @@
 
     <main class="contenedor-principal">
         <a href="/perfil.html" class="enlace-regresar">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" aria-hidden="true">
-                <line x1="19" y1="12" x2="5" y2="12"/>
-                <polyline points="12 19 5 12 12 5"/>
-            </svg>
+            <img src="/imagenes/iconos/volver.svg" alt="" width="22" height="22">
             <span>Volver al perfil</span>
         </a>
 
-        <div class="encabezado-pagina">
-            <h1 class="titulo-pagina">Registro de ruta</h1>
+        <div class="encabezado-pagina encabezado-ruta">
+            <div>
+                <h1 class="titulo-pagina">Registro de ruta</h1>
+                <p class="subtitulo-ayuda-pagina">Guarda tu recorrido habitual para reutilizarlo al publicar viajes.</p>
+            </div>
         </div>
 
         <div id="aviso-registro-ruta" class="aviso-error"></div>
 
         <section id="paso-instrucciones-ruta" class="tarjeta-blanca">
             <h2 class="subtitulo-pagina">¿Cómo registrar tu primera ruta?</h2>
-            <p class="texto-ayuda margen-abajo">Sigue estos pasos sencillos para guardar tu recorrido entre tu colonia y la UABCS:</p>
-            <p class="detalle-linea">1. Escribe un nombre fácil de recordar, por ejemplo: Santa Fe -> Ingeniería en Pesquerías.</p>
-            <p class="detalle-linea">2. En el mapa de La Paz, toca primero tu punto de salida y después tu destino en la universidad.</p>
-            <p class="detalle-linea margen-abajo">3. Revisa la línea del recorrido y presiona Guardar ruta para usarla al publicar un raite.</p>
+            <p class="texto-ayuda margen-abajo">Solo necesitas hacerlo una vez por trayecto. Después podrás elegirla al publicar cualquier viaje:</p>
+            <ol class="lista-pasos-ruta">
+                <li class="item-paso-ruta">
+                    <span class="numero-paso-ruta" aria-hidden="true">1</span>
+                    <span>Escribe un nombre fácil de recordar, por ejemplo: <strong>Santa Fe -&gt; Ingeniería en Pesquerías</strong>.</span>
+                </li>
+                <li class="item-paso-ruta">
+                    <span class="numero-paso-ruta" aria-hidden="true">2</span>
+                    <span>Marca en el mapa tu <strong>salida</strong> y tu <strong>destino</strong>, o usa los accesos rápidos dentro del mapa.</span>
+                </li>
+                <li class="item-paso-ruta">
+                    <span class="numero-paso-ruta" aria-hidden="true">3</span>
+                    <span>Verifica el trazo por calles y presiona <strong>Guardar ruta</strong>.</span>
+                </li>
+            </ol>
             <button type="button" id="boton-comenzar-ruta" class="boton boton-principal">Comenzar a grabar ruta</button>
-            <a href="/perfil.html" class="boton boton-secundario">Regresar al perfil</a>
         </section>
 
-        <section id="paso-mapa-ruta" class="tarjeta-blanca formulario-oculto">
-            <p class="texto-ayuda margen-abajo">
-                Escribe un nombre para tu ruta y toca dos puntos en el mapa (primero la salida y luego el destino), o usa los botones rápidos de ubicación.
-            </p>
-
-            <div class="grupo-campo">
+        <section id="paso-mapa-ruta" class="tarjeta-blanca tarjeta-mapa-editor formulario-oculto">
+            <div class="grupo-campo grupo-nombre-ruta">
                 <label for="ruta-nombre" class="etiqueta-campo">Nombre de la ruta</label>
                 <input type="text" id="ruta-nombre" class="campo-entrada" placeholder="Ej. Santa Fe -> Ingeniería en Pesquerías">
             </div>
 
-            <div class="leyenda-ruta" aria-label="Leyenda del mapa">
-                <span class="punto-leyenda"><span class="punto-salida" aria-hidden="true"></span> Salida</span>
-                <span class="punto-leyenda"><span class="punto-destino" aria-hidden="true"></span> Destino</span>
+            <div class="contenedor-mapa-editor">
+                <div class="barra-mapa-superior" role="toolbar" aria-label="Controles de puntos en el mapa">
+                    <div class="selector-punto-mapa" role="group" aria-label="Seleccionar qué punto marcar">
+                        <button type="button" id="modo-punto-salida" class="chip-mapa-modo activo" aria-pressed="true">
+                            <span class="punto-salida" aria-hidden="true"></span>
+                            <span>Salida</span>
+                        </button>
+                        <button type="button" id="modo-punto-destino" class="chip-mapa-modo" aria-pressed="false">
+                            <span class="punto-destino" aria-hidden="true"></span>
+                            <span>Destino</span>
+                        </button>
+                    </div>
+
+                    <div class="herramientas-mapa-iconos">
+                        <button type="button" id="boton-centrar-mapa" class="boton-icono-mapa" title="Ajustar vista del mapa" aria-label="Ajustar vista del mapa">
+                            <img src="/imagenes/iconos/centrar.svg" alt="" width="18" height="18">
+                        </button>
+                        <button type="button" id="boton-limpiar-puntos" class="boton-icono-mapa boton-icono-mapa-peligro" title="Limpiar puntos del mapa" aria-label="Limpiar puntos del mapa" disabled>
+                            <img src="/imagenes/iconos/limpiar.svg" alt="" width="18" height="18">
+                        </button>
+                    </div>
+                </div>
+
+                <div id="mapa-grabar-ruta" class="mapa-grabacion" role="region" aria-label="Mapa de La Paz para marcar salida y destino"></div>
+
+                <div class="barra-mapa-inferior" aria-label="Accesos rápidos de ubicación">
+                    <button type="button" id="boton-salida-centro" class="chip-mapa-rapido">
+                        <img src="/imagenes/iconos/gps.svg" alt="" width="15" height="15">
+                        <span>Salida: Centro La Paz</span>
+                    </button>
+                    <button type="button" id="boton-destino-uabcs" class="chip-mapa-rapido chip-mapa-rapido-destino">
+                        <img src="/imagenes/iconos/campus.svg" alt="" width="15" height="15">
+                        <span>Destino: UABCS</span>
+                    </button>
+                </div>
             </div>
 
-            <p id="texto-estado-puntos" class="texto-ayuda margen-abajo" role="status" aria-live="polite">
-                Toca en el mapa para marcar el punto de salida.
-            </p>
-
-            <div id="mapa-grabar-ruta" class="mapa-grabacion" role="region" aria-label="Mapa de La Paz para marcar salida y destino"></div>
-
-            <div class="fila-acciones-ruta">
-                <button type="button" id="boton-salida-centro" class="boton boton-secundario">Marcar salida en centro de La Paz</button>
-                <button type="button" id="boton-destino-uabcs" class="boton boton-secundario">Marcar destino en UABCS</button>
+            <div id="caja-estado-ruta" class="barra-estado-ruta" role="status" aria-live="polite">
+                <span class="indicador-estado-ruta" aria-hidden="true"></span>
+                <span id="texto-estado-puntos">Toca el mapa para marcar tu punto de salida.</span>
             </div>
 
-            <button type="button" id="boton-limpiar-puntos" class="boton boton-secundario">Limpiar puntos del mapa</button>
-            <button type="button" id="boton-guardar-ruta" class="boton boton-principal">Guardar ruta</button>
-            <a href="/perfil.html" class="boton boton-secundario">Cancelar y volver al perfil</a>
+            <div class="pie-acciones-ruta">
+                <button type="button" id="boton-guardar-ruta" class="boton boton-principal">Guardar ruta</button>
+            </div>
         </section>
 
         <section id="paso-exito-ruta" class="tarjeta-blanca texto-centro formulario-oculto">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0F7652" stroke-width="2" class="margen-abajo" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="8 12 11 15 16 9"/>
-            </svg>
+            <img src="/imagenes/iconos/exito-grande.svg" alt="" width="56" height="56" class="margen-abajo">
             <h2 class="subtitulo-pagina margen-abajo">¡Ruta registrada exitosamente!</h2>
             <p class="texto-ayuda margen-abajo">
                 Tu recorrido se ha guardado correctamente. Ahora puedes usarlo al publicar un viaje o consultar tus rutas en el perfil.
             </p>
-            <a href="/publicar.html" class="boton boton-principal">Ir a publicar un viaje</a>
-            <a href="/perfil.html" class="boton boton-secundario">Regresar al perfil</a>
+            <div class="fila-botones-exito">
+                <a href="/publicar.html" class="boton boton-principal">Ir a publicar un viaje</a>
+                <a href="/perfil.html" class="boton boton-secundario">Regresar al perfil</a>
+            </div>
         </section>
     </main>
 
     <nav class="barra-navegacion" aria-label="Navegación principal">
         <a href="/explorar.html" class="enlace-nav">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"/>
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-            </svg>
+            <img src="/imagenes/iconos/explorar.svg" alt="" width="22" height="22" class="icono-nav">
             <span>Explorar</span>
         </a>
         <a href="/buscar.html" class="enlace-nav">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
+            <img src="/imagenes/iconos/buscar.svg" alt="" width="22" height="22" class="icono-nav">
             <span>Buscar</span>
         </a>
         <a href="/publicar.html" class="boton-publicar-central">
             <span class="circulo-publicar" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3">
-                    <line x1="12" y1="5" x2="12" y2="19"/>
-                    <line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
+                <img src="/imagenes/iconos/mas.svg" alt="" width="24" height="24">
             </span>
             <span>Publicar</span>
         </a>
         <a href="/mis-viajes.html" class="enlace-nav">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M5 11l2-5h10l2 5"/>
-                <rect x="3" y="11" width="18" height="6" rx="2"/>
-                <circle cx="7" cy="17" r="2"/>
-                <circle cx="17" cy="17" r="2"/>
-            </svg>
+            <img src="/imagenes/iconos/viajes.svg" alt="" width="22" height="22" class="icono-nav">
             <span>Viajes</span>
         </a>
         <a href="/perfil.html" class="enlace-nav activo" aria-current="page">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="12" cy="8" r="4"/>
-                <path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>
-            </svg>
+            <img src="/imagenes/iconos/perfil.svg" alt="" width="22" height="22" class="icono-nav">
             <span>Perfil</span>
         </a>
     </nav>

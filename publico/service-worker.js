@@ -1,4 +1,4 @@
-const NOMBRE_CACHE = 'raity-cache-v4';
+const NOMBRE_CACHE = 'raity-cache-v5';
 
 const ARCHIVOS_CACHE = [
     '/',
@@ -27,7 +27,29 @@ const ARCHIVOS_CACHE = [
     '/js/eliminar-vehiculo-ruta.js',
     '/imagenes/logo_raity.jpg',
     '/imagenes/icono-192.png',
-    '/imagenes/icono-512.png'
+    '/imagenes/icono-512.png',
+    '/imagenes/iconos/explorar.svg',
+    '/imagenes/iconos/buscar.svg',
+    '/imagenes/iconos/buscar-gris.svg',
+    '/imagenes/iconos/mas.svg',
+    '/imagenes/iconos/viajes.svg',
+    '/imagenes/iconos/perfil.svg',
+    '/imagenes/iconos/volver.svg',
+    '/imagenes/iconos/campana.svg',
+    '/imagenes/iconos/estrella.svg',
+    '/imagenes/iconos/corazon.svg',
+    '/imagenes/iconos/auto.svg',
+    '/imagenes/iconos/reloj.svg',
+    '/imagenes/iconos/gps.svg',
+    '/imagenes/iconos/gps-blanco.svg',
+    '/imagenes/iconos/alerta.svg',
+    '/imagenes/iconos/exito.svg',
+    '/imagenes/iconos/exito-grande.svg',
+    '/imagenes/iconos/credencial.svg',
+    '/imagenes/iconos/camara.svg',
+    '/imagenes/iconos/centrar.svg',
+    '/imagenes/iconos/limpiar.svg',
+    '/imagenes/iconos/campus.svg'
 ];
 
 self.addEventListener('install', function (evento) {

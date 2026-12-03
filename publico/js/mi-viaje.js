@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             botonesVer[i].addEventListener('click', function () {
                 const idObjetivo = this.getAttribute('data-ver-recogida-usuario');
                 const mapaElemento = document.getElementById('mapa-mi-viaje');
-                if (mapaElemento && typeof mapaElemento.scrollIntoView === 'function') {
+                if (mapaElemento) {
                     mapaElemento.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
                 enfocarPuntoRecogidaEnMapa('mapa-mi-viaje', idObjetivo);
@@ -239,14 +239,19 @@ document.addEventListener('DOMContentLoaded', async function () {
                 miPasajero.latitud_recogida !== null &&
                 miPasajero.latitud_recogida !== undefined;
 
+            let insigniaEstadoGps = '<span class="insignia insignia-gris">Pendiente</span>';
+            if (tienePunto) {
+                if (miPasajero.fuera_de_ruta) {
+                    insigniaEstadoGps = '<span class="insignia insignia-amarilla">Fuera de ruta</span>';
+                } else {
+                    insigniaEstadoGps = '<span class="insignia insignia-verde">En ruta</span>';
+                }
+            }
+
             let htmlPasajero =
                 '<div class="cabecera-usuario">' +
                 '<h2 class="subtitulo-pagina">Tu punto de recogida (GPS)</h2>' +
-                (tienePunto
-                    ? miPasajero.fuera_de_ruta
-                        ? '<span class="insignia insignia-amarilla">Fuera de ruta</span>'
-                        : '<span class="insignia insignia-verde">En ruta</span>'
-                    : '<span class="insignia insignia-gris">Pendiente</span>') +
+                insigniaEstadoGps +
                 '</div>' +
                 '<p class="texto-ayuda margen-abajo">Comparte la ubicación GPS de tu celular para agregar automáticamente tu punto de recogida sobre la ruta establecida del conductor (sin desvíos).</p>';
 
@@ -289,7 +294,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             htmlPasajero +=
                 '<button type="button" id="boton-compartir-gps" class="boton boton-principal">' +
-                iconoGpsSvg() +
+                iconoGpsBlancoSvg() +
                 '<span>' +
                 textoBotonGps +
                 '</span>' +
@@ -585,7 +590,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     miPasajeroActual.latitud_recogida !== undefined;
                 yaSolicitoGpsAutomatico = true;
 
-                if (window.history && typeof window.history.replaceState === 'function') {
+                if (window.history) {
                     window.history.replaceState({}, '', '/mi-viaje.html?id=' + encodeURIComponent(idViaje));
                 }
 

@@ -1,11 +1,9 @@
 const mapasActivos = {};
 const cacheRutasCalles = {};
-const promesasRutasEnCurso = {};
 const capasRecogidaPorMapa = {};
 const CLAVE_CACHE_CALLES = 'raity_rutas_calles_v1';
 const CLAVE_PERMISO_GPS_RAITY = 'raity_permiso_gps_aceptado';
 const UMBRAL_FUERA_DE_RUTA_METROS = 80;
-let colaSolicitudesRuta = Promise.resolve();
 
 async function verificarSesion() {
     try {
@@ -38,18 +36,11 @@ function obtenerIniciales(nombreCompleto) {
 }
 
 function iconoAlertaSvg() {
-    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
-        '<circle cx="12" cy="12" r="10"/>' +
-        '<line x1="12" y1="8" x2="12" y2="12"/>' +
-        '<line x1="12" y1="16" x2="12.01" y2="16"/>' +
-        '</svg>';
+    return '<img src="/imagenes/iconos/alerta.svg" alt="" width="18" height="18">';
 }
 
 function iconoExitoSvg() {
-    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
-        '<circle cx="12" cy="12" r="10"/>' +
-        '<polyline points="8 12 11 15 16 9"/>' +
-        '</svg>';
+    return '<img src="/imagenes/iconos/exito.svg" alt="" width="18" height="18">';
 }
 
 function mostrarMensaje(idContenedor, texto, tipo) {
@@ -282,21 +273,11 @@ function leerCacheRutasLocal() {
 function guardarCacheRutasLocal(clave, puntos) {
     try {
         const cache = leerCacheRutasLocal();
-        const llaves = Object.keys(cache);
-        if (llaves.length > 40) {
-            delete cache[llaves[0]];
-        }
         cache[clave] = puntos;
         localStorage.setItem(CLAVE_CACHE_CALLES, JSON.stringify(cache));
     } catch (error) {
         console.log('No se pudo guardar la ruta en caché local.');
     }
-}
-
-function esperarMs(milisegundos) {
-    return new Promise(function (resolver) {
-        setTimeout(resolver, milisegundos);
-    });
 }
 
 async function obtenerGeometriaCalle(latOrigen, lonOrigen, latDestino, lonDestino) {
@@ -320,59 +301,35 @@ async function obtenerGeometriaCalle(latOrigen, lonOrigen, latDestino, lonDestin
         return cacheLocal[clave];
     }
 
-    if (promesasRutasEnCurso[clave]) {
-        return promesasRutasEnCurso[clave];
-    }
+    try {
+        const urlOsrm =
+            'https://router.project-osrm.org/route/v1/driving/' +
+            origenLon + ',' + origenLat + ';' + destinoLon + ',' + destinoLat +
+            '?overview=full&geometries=geojson';
 
-    const promesa = colaSolicitudesRuta.then(async function () {
-        await esperarMs(120);
-        const controlador = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const temporizador = controlador ? setTimeout(function () {
-            controlador.abort();
-        }, 5000) : null;
-
-        try {
-            const urlOsrm =
-                'https://router.project-osrm.org/route/v1/driving/' +
-                origenLon + ',' + origenLat + ';' + destinoLon + ',' + destinoLat +
-                '?overview=full&geometries=geojson';
-
-            const respuesta = await fetch(urlOsrm, controlador ? { signal: controlador.signal } : {});
-            if (temporizador) {
-                clearTimeout(temporizador);
-            }
-            if (respuesta.ok) {
-                const datos = await respuesta.json();
-                if (datos.routes && datos.routes.length > 0 && datos.routes[0].geometry && datos.routes[0].geometry.coordinates) {
-                    const coordenadas = datos.routes[0].geometry.coordinates;
-                    const puntos = [];
-                    for (let i = 0; i < coordenadas.length; i++) {
-                        puntos.push([coordenadas[i][1], coordenadas[i][0]]);
-                    }
-                    if (puntos.length >= 2) {
-                        cacheRutasCalles[clave] = puntos;
-                        guardarCacheRutasLocal(clave, puntos);
-                        return puntos;
-                    }
+        const respuesta = await fetch(urlOsrm);
+        if (respuesta.ok) {
+            const datos = await respuesta.json();
+            if (datos.routes && datos.routes.length > 0 && datos.routes[0].geometry) {
+                const coordenadas = datos.routes[0].geometry.coordinates;
+                const puntos = [];
+                for (let i = 0; i < coordenadas.length; i++) {
+                    puntos.push([coordenadas[i][1], coordenadas[i][0]]);
+                }
+                if (puntos.length >= 2) {
+                    cacheRutasCalles[clave] = puntos;
+                    guardarCacheRutasLocal(clave, puntos);
+                    return puntos;
                 }
             }
-        } catch (error) {
-            if (temporizador) {
-                clearTimeout(temporizador);
-            }
-            console.log('Usando trazado vial alterno para La Paz.');
-        } finally {
-            delete promesasRutasEnCurso[clave];
         }
+    } catch (error) {
+        console.log('Usando trazado vial alterno para La Paz.');
+    }
 
-        const respaldo = generarCaminoVialLaPaz(origenLat, origenLon, destinoLat, destinoLon);
-        cacheRutasCalles[clave] = respaldo;
-        return respaldo;
-    });
-
-    colaSolicitudesRuta = promesa.catch(function () {});
-    promesasRutasEnCurso[clave] = promesa;
-    return promesa;
+    const respaldo = generarCaminoVialLaPaz(origenLat, origenLon, destinoLat, destinoLon);
+    cacheRutasCalles[clave] = respaldo;
+    return respaldo;
 }
 
 function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
@@ -471,9 +428,11 @@ function calcularPuntoRecogidaEnRuta(latPasajero, lonPasajero, puntosRuta) {
     }
 
     const distanciaMetros = Math.round(menorDistancia);
+    const latNum = Number(latPasajero);
+    const lonNum = Number(lonPasajero);
     return {
-        latitud_pasajero: Number(Number(latPasajero).toFixed(6)),
-        longitud_pasajero: Number(Number(lonPasajero).toFixed(6)),
+        latitud_pasajero: Number(latNum.toFixed(6)),
+        longitud_pasajero: Number(lonNum.toFixed(6)),
         latitud_recogida: Number(mejorPunto[0].toFixed(6)),
         longitud_recogida: Number(mejorPunto[1].toFixed(6)),
         distancia_ruta_metros: distanciaMetros,
@@ -923,7 +882,7 @@ function activarRespaldoFormulario(idFormulario, claveAlmacenamiento) {
                 }
                 if (datos[campo.id] !== undefined) {
                     if (campo.type === 'checkbox') {
-                        campo.checked = Boolean(datos[campo.id]);
+                        campo.checked = datos[campo.id] === true;
                     } else if (campo.tagName !== 'SELECT' || campo.querySelector('option[value="' + datos[campo.id] + '"]')) {
                         campo.value = datos[campo.id];
                     }
@@ -968,23 +927,27 @@ function limpiarRespaldoFormulario(claveAlmacenamiento) {
 }
 
 function iconoEstrellaSvg() {
-    return '<svg width="15" height="15" viewBox="0 0 24 24" fill="#B58900" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+    return '<img src="/imagenes/iconos/estrella.svg" alt="" width="15" height="15">';
 }
 
 function iconoCorazonVioletaSvg() {
-    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="#6B21A8" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+    return '<img src="/imagenes/iconos/corazon.svg" alt="" width="14" height="14">';
 }
 
 function iconoAutoSvg() {
-    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" aria-hidden="true"><path d="M5 11l2-5h10l2 5"/><rect x="3" y="11" width="18" height="6" rx="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+    return '<img src="/imagenes/iconos/auto.svg" alt="" width="16" height="16">';
 }
 
 function iconoRelojSvg() {
-    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    return '<img src="/imagenes/iconos/reloj.svg" alt="" width="16" height="16">';
 }
 
 function iconoGpsSvg() {
-    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.5"/></svg>';
+    return '<img src="/imagenes/iconos/gps.svg" alt="" width="18" height="18">';
+}
+
+function iconoGpsBlancoSvg() {
+    return '<img src="/imagenes/iconos/gps-blanco.svg" alt="" width="18" height="18">';
 }
 
 function inicializarBarraConexion() {
